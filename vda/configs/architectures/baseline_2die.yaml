@@ -1,0 +1,43 @@
+# Hypothesis architecture B: 2 identical dies, duplex deployment
+# (die0 = Nemotron ASR, die1 = Magpie + NanoCodec).
+
+name: vda_b_2die
+technology: n6
+
+card:
+  n_dies: 2
+  lpddr:
+    width_bits: 128            # aggregate across the card
+    data_rate_mtps: 8533       # LPDDR5X per-pin
+    efficiency: 0.75           # sustainable/theoretical (streaming-read dominated)
+    capacity_gb: 32
+    read_write_split_note: "ASR state ~50/50 R/W per tick window; efficiency already derated"
+  pcie: gen4x8
+
+die:
+  sram_mb: 320
+  sram_overheads:            # fractions of raw weight bytes
+    banking_utilization: 0.90   # achievable fill of banked macros
+    ecc_frac: 0.08              # SECDED overhead (in-macro or logical)
+    scratch_frac: 0.06          # activation scratch + microbatch staging
+    metadata_frac: 0.02         # scales, zero-points, row-sums, schedules
+    double_buffer_mb: 8         # state staging double buffers
+  tiles:
+    t_gemm: {count: 16, macs: 1024, clock_ghz: 1.0, rows: 32, mapping_eff: 0.85}
+    # t_conv sized by the NanoCodec decoder profile (19.6 GMAC/s/stream, 93% of
+    # TTS compute): 8x512 caps TTS at ~167 streams/die; 8x1024 -> ~334.
+    t_conv: {count: 8,  macs: 1024, clock_ghz: 1.0, rows: 16, mapping_eff: 0.80}
+    t_seq:  {count: 4,  macs: 32,   clock_ghz: 1.0, rows: 1,  mapping_eff: 0.50}
+  noc:
+    mesh: [4, 4]
+    link_bytes_per_cycle: 64   # 512-bit links
+    clock_ghz: 1.0
+    avg_hops: 3
+  d2d_gbps: 256
+
+precision:
+  weights: int4
+  activations: int8
+  kv_cache: int8
+  accum: int32
+  sensitive_layers_int8_frac: 0.08   # fraction of weight params kept at INT8

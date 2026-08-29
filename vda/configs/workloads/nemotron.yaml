@@ -1,0 +1,46 @@
+# Nemotron 3.5 ASR Streaming 0.6B - primary ASR workload.
+# Every value carries {value, source, confidence}. "card" = HF model card
+# nvidia/nemotron-3.5-asr-streaming-0.6b (fetched 2026-08-29); "nemo-default" =
+# NeMo FastConformer/RNNT reference configs; "derived" = computed in build.py;
+# "assumed" = no public number, swept/flagged in reports/m1/open_questions.md.
+
+name: nemotron_asr_streaming_0p6b
+kind: asr_cache_aware
+
+encoder:
+  n_layers:        {value: 24,   source: card,          confidence: high}
+  d_model:         {value: 1024, source: card,          confidence: high}
+  n_heads:         {value: 8,    source: nemo-default,  confidence: medium}   # head_dim 128
+  d_ff:            {value: 4096, source: "nemo-default (FastConformer XL ratio 4x)", confidence: medium}
+  conv_kernel:     {value: 9,    source: "nemo-default (FastConformer)", confidence: medium}
+  subsampling_factor: {value: 8, source: "card (80ms frames from 10ms mel)", confidence: high}
+  subsampling_channels: {value: 256, source: nemo-default, confidence: medium}
+  subsampling_conv_kernel: {value: 3, source: nemo-default dw-striding, confidence: medium}
+  n_mels:          {value: 128,  source: "nemo-default (0.6b family uses 128)", confidence: medium}
+  # cache-aware streaming attention context
+  att_left_context_frames: {value: 56, source: "card ('left context of 56 frames (80ms each)')", confidence: high}
+  att_right_context_frames: {value: 1, source: "card (right context {0,1,3,6,13}; 80ms mode uses small lookahead - we model 1)", confidence: medium}
+  # language conditioning: concat(1024+128) -> proj 1024 at encoder input
+  lang_onehot_dim: {value: 128,  source: card, confidence: high}
+
+prediction_network:
+  type:            {value: lstm, source: "card (RNNT)", confidence: high}
+  n_layers:        {value: 1,    source: nemo-default, confidence: medium}
+  hidden:          {value: 640,  source: nemo-default, confidence: medium}
+  embed_dim:       {value: 640,  source: nemo-default, confidence: medium}
+
+joint:
+  hidden:          {value: 640,  source: nemo-default, confidence: medium}
+
+vocab_size:        {value: 8192, source: "assumed (multilingual aggregated BPE; range 4k-16k)", confidence: low}
+
+frame_ms:          {value: 80,   source: card, confidence: high}   # one encoder frame
+chunk_ms_options:  {value: [80, 160, 320, 560, 1120], source: card, confidence: high}
+
+# per-tick token emission for RNN-T greedy (avg symbols per frame)
+avg_symbols_per_frame: {value: 0.35, source: "assumed (typical RNNT emission rate ~3-4 tokens/s speech)", confidence: low}
+
+reported:
+  params_total:        {value: 600e6, source: card, confidence: high}
+  h100_streams_80ms:   {value: 240,   source: card, confidence: high}
+  h100_streams_1120ms: {value: 2400,  source: card, confidence: high}

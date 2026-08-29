@@ -1,0 +1,5 @@
+model,params_M,raw_int4_MB,w4_sensitive8_MB,required_sram_MB_with_overheads,w8_required_MB
+nemotron,625.2,312.6,319.9,422.4,818.4
+magpie,321.3,160.7,176.3,236.5,424.4
+nanocodec_dec,30.3,15.1,15.1,27.6,47.2
+"TOTAL(card, duplex)",976.8,488.40000000000003,511.3,686.5,1290.0

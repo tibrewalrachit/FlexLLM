@@ -1,0 +1,4 @@
+recipe,asr_weight_mb,asr_sram_required_mb,tts_sram_required_mb,asr_state_mb_per_stream,asr_state_mbps_per_stream,asr_streams_max_2x512_x128,binding,quality_gate
+W4A8_KV8,319.9,422.4,256.1,2.95,37.8,1781.0,lpddr_bw,<=0.2 abs WER degradation (target <=0.1) on LibriSpeech/FLEURS; TTS codec-token agreement + perceptual regression - measured on FPGA track
+W4A8_KV4,319.9,422.4,256.1,1.58,20.3,1793.0,compute_t_gemm,<=0.2 abs WER degradation (target <=0.1) on LibriSpeech/FLEURS; TTS codec-token agreement + perceptual regression - measured on FPGA track
+W8A8_KV8,625.5,818.4,463.6,2.95,37.8,0.0,sram_weight_fit,<=0.2 abs WER degradation (target <=0.1) on LibriSpeech/FLEURS; TTS codec-token agreement + perceptual regression - measured on FPGA track

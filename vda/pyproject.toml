@@ -1,0 +1,12 @@
+[project]
+name = "vda"
+version = "0.1.0"
+description = "Voice Dataflow Accelerator - M1 architecture sizing study"
+requires-python = ">=3.10"
+dependencies = ["numpy", "matplotlib", "pyyaml"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

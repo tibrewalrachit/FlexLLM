@@ -1,0 +1,46 @@
+# Parakeet Unified 0.6B - secondary/compatibility ASR workload.
+# Same FastConformer 0.6B encoder family as Nemotron but WITHOUT cache-aware
+# streaming: served in buffered/recompute mode (overlapping windows re-encoded
+# every chunk). This config parameterizes that difference; build.py quantifies it.
+
+name: parakeet_unified_0p6b
+kind: asr_buffered_recompute
+
+encoder:   # same skeleton as nemotron (shared 0.6B FastConformer family)
+  n_layers:        {value: 24,   source: parakeet-tdt-0.6b family, confidence: high}
+  d_model:         {value: 1024, source: parakeet-tdt-0.6b family, confidence: high}
+  n_heads:         {value: 8,    source: nemo-default, confidence: medium}
+  d_ff:            {value: 4096, source: nemo-default, confidence: medium}
+  conv_kernel:     {value: 9,    source: nemo-default, confidence: medium}
+  subsampling_factor: {value: 8, source: model card family, confidence: high}
+  subsampling_channels: {value: 256, source: nemo-default, confidence: medium}
+  subsampling_conv_kernel: {value: 3, source: nemo-default, confidence: medium}
+  n_mels:          {value: 128,  source: nemo-default, confidence: medium}
+  att_left_context_frames: {value: 56, source: matched-for-comparison (same effective context as nemotron), confidence: medium}
+  att_right_context_frames: {value: 1, source: matched-for-comparison, confidence: medium}
+  lang_onehot_dim: {value: 0,    source: parakeet has no lang concat, confidence: medium}
+
+prediction_network:
+  type:            {value: lstm, source: TDT/RNNT, confidence: high}
+  n_layers:        {value: 1,    source: nemo-default, confidence: medium}
+  hidden:          {value: 640,  source: nemo-default, confidence: medium}
+  embed_dim:       {value: 640,  source: nemo-default, confidence: medium}
+
+joint:
+  hidden:          {value: 640,  source: nemo-default, confidence: medium}
+
+vocab_size:        {value: 1024, source: parakeet-tdt-0.6b-v2 (en BPE 1024), confidence: medium}
+
+frame_ms:          {value: 80,   source: 8x subsampling of 10ms, confidence: high}
+chunk_ms_options:  {value: [80, 160, 320, 560, 1120], source: matched sweep, confidence: high}
+
+# Buffered/recompute streaming: every chunk, the model re-encodes
+# (buffer_left_s of past audio + chunk). NeMo buffered streaming typically uses
+# multi-second buffers; we sweep. THE key inefficiency vs cache-aware.
+recompute:
+  buffer_left_s:   {value: 4.48, source: assumed (56 frames x 80ms context reproduced by recompute), confidence: medium}
+
+avg_symbols_per_frame: {value: 0.35, source: assumed, confidence: low}
+
+reported:
+  params_total:    {value: 600e6, source: model card family, confidence: high}

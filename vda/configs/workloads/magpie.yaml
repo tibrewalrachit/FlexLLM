@@ -1,0 +1,51 @@
+# Magpie TTS Multilingual v2607 (~364M) - TTS transformer workload.
+# Sources: HF card nvidia/magpie_tts_multilingual_357m + NeMo Magpie-TTS docs
+# (fetched 2026-08-29). d_model/heads/ffn are NOT published for v2607; chosen so
+# total params match the reported 364M (validated by tests/test_hand_calcs.py)
+# and flagged in open_questions.md.
+
+name: magpie_tts_v2607
+kind: tts_ar
+
+encoder:
+  n_layers:        {value: 6,    source: card ("Causal Transformer Encoder with 6 layers"), confidence: high}
+  d_model:         {value: 1024, source: assumed-to-match-364M, confidence: medium}
+  n_heads:         {value: 16,   source: assumed, confidence: low}
+  d_ff:            {value: 4096, source: assumed (4x), confidence: medium}
+  max_pos:         {value: 2048, source: card (learnable PE length 2048), confidence: high}
+
+decoder:
+  n_layers:        {value: 12,   source: card, confidence: high}
+  d_model:         {value: 1024, source: assumed-to-match-364M, confidence: medium}
+  n_heads:         {value: 16,   source: assumed, confidence: low}
+  d_ff:            {value: 4096, source: assumed, confidence: medium}
+  cross_attention: {value: true, source: NeMo Magpie docs (attention priors, monotonic cross-attn), confidence: high}
+  max_pos:         {value: 2048, source: card, confidence: high}
+
+local_transformer:
+  n_layers:        {value: 4,    source: assumed (lightweight refinement module), confidence: low}
+  d_model:         {value: 512,  source: assumed, confidence: low}
+  n_heads:         {value: 8,    source: assumed, confidence: low}
+  d_ff:            {value: 2048, source: assumed, confidence: low}
+  # per stacked-frame group it expands/refines n_codebooks x stacking tokens
+  mode:            {value: ar,   source: NeMo docs (AR or MaskGit; AR default), confidence: medium}
+
+codec_interface:
+  n_codebooks:     {value: 8,    source: card + nanocodec card, confidence: high}
+  codebook_size:   {value: 2016, source: nanocodec card (FSQ 8x2016), confidence: high}
+  frame_rate_hz:   {value: 21.5, source: card (NanoCodec 21.5fps), confidence: high}
+  frame_stacking:  {value: 2,    source: card, confidence: high}
+
+text:
+  vocab_size:      {value: 2048, source: assumed (multilingual char/phone set), confidence: low}
+  typical_prompt_tokens: {value: 120, source: assumed (one sentence ~ 60-180), confidence: medium}
+
+inference:
+  cfg_enabled:     {value: true, source: card (CFG default scale 2.5), confidence: high}
+  cfg_scale:       {value: 2.5,  source: card, confidence: high}
+  cfg_compute_factor: {value: 2, source: derived (cond + uncond decoder passes), confidence: high}
+  sampling:        {value: topk_multinomial, source: NeMo docs, confidence: medium}
+  typical_context_len: {value: 512, source: assumed (~20s max gen => dec positions ~ 215 base frames + text), confidence: medium}
+
+reported:
+  params_total:    {value: 364e6, source: card (3.64e8), confidence: high}

@@ -1,0 +1,38 @@
+# N12/N16-class technology assumptions. SRAM density deliberately does NOT
+# scale like logic (SRAM scaling stagnation) - kept as an independent knob.
+
+name: n12
+
+energy:
+  sram_read_pj_per_byte:  {value: 0.13, source: "16/12nm arrays (~1.6x N6)", confidence: low}
+  sram_write_pj_per_byte: {value: 0.17, source: "same", confidence: low}
+  mac_int4_pj:            {value: 0.030, source: "~2x N6", confidence: low}
+  mac_int8_pj:            {value: 0.060, source: "~2x N6", confidence: low}
+  datapath_overhead_factor: {value: 3.0, source: "control/regfile/clock energy on top of raw MAC (2-10x in real accelerators)", confidence: low}
+  vector_op_pj:           {value: 0.10,  source: "assumed", confidence: low}
+  noc_pj_per_byte_hop:    {value: 0.18,  source: "scaled", confidence: low}
+  lpddr5x_pj_per_bit:     {value: 6.5,   source: "PHY slightly worse; DRAM unchanged", confidence: medium}
+  d2d_pj_per_bit:         {value: 1.0,   source: "UCIe-class at 12nm", confidence: medium}
+
+leakage:
+  sram_mw_per_mb:         {value: 2.2,  source: "estimate", confidence: low}
+  logic_mw_per_mm2:       {value: 5.0,  source: "lower density -> lower per-mm2", confidence: low}
+
+static_power:
+  lpddr_phy_ctrl_mw_per_x64: {value: 400, source: "estimate", confidence: low}
+  pcie_mw:                {value: 2200, source: "estimate", confidence: medium}
+  misc_control_mw:        {value: 1500, source: "estimate", confidence: low}
+
+area:
+  sram_mb_per_mm2:        {value: 2.0,  source: "16/12nm HD macro-level (1.7-2.3)", confidence: medium}
+  int4_mac_um2:           {value: 420,  source: "~2.8x N6 logic scaling", confidence: low}
+  int8_mac_um2:           {value: 800,  source: "same ratio", confidence: low}
+  noc_router_mm2:         {value: 0.22, source: "scaled", confidence: low}
+  riscv_seq_mm2:          {value: 0.40, source: "scaled", confidence: medium}
+  lpddr_phy_ctrl_mm2_per_x64: {value: 11.0, source: "estimate", confidence: medium}
+  pcie_mm2:               {value: 8.0,  source: "estimate", confidence: medium}
+  d2d_mm2_per_link:       {value: 3.0,  source: "estimate", confidence: medium}
+  misc_overhead_frac:     {value: 0.15, source: "same", confidence: medium}
+
+frequency:
+  max_clock_ghz:          {value: 1.0,  source: "N12 dense-array ceiling", confidence: medium}

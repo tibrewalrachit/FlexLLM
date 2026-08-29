@@ -1,0 +1,40 @@
+# NanoCodec 22.05kHz / 1.89kbps / 21.5fps - DECODER ONLY (inference path).
+# Sources: HF card nvidia/nemo-nano-codec-22khz-1.89kbps-21.5fps + arXiv
+# 2508.05835 (both fetched 2026-08-29). The decoder-only parameter count target
+# is 31.6M (paper); our modeled graph must reproduce it within tolerance
+# (tests/test_hand_calcs.py) or the config is wrong.
+
+name: nanocodec_22k_21p5fps_decoder
+kind: codec_decoder
+
+sample_rate_hz:    {value: 22050, source: card, confidence: high}
+frame_rate_hz:     {value: 21.5,  source: card, confidence: high}
+
+fsq:
+  n_codebooks:     {value: 8,     source: card, confidence: high}
+  codebook_size:   {value: 2016,  source: "card (levels 8,7,6,6)", confidence: high}
+  dims_per_code:   {value: 4,     source: paper, confidence: high}
+  embedding_dim:   {value: 32,    source: "card (8 groups x 4 dims)", confidence: high}
+
+decoder:
+  causal:          {value: true,  source: "paper (noncausal enc + causal dec variant shipped)", confidence: high}
+  initial_channels: {value: 864,  source: paper ("864 initial channels, halved after each upsampling layer"), confidence: high}
+  upsample_rates:  {value: [8, 8, 4, 2, 2], source: "paper (reverse of encoder strides 2,2,4,8,8 for 21.5fps)", confidence: high}
+  upsample_kernel_factor: {value: 2, source: "hifigan-default (kernel = 2 x rate)", confidence: medium}
+  # MRF residual blocks after each upsample: parallel kernel branches x dilated
+  # layers, HiFi-GAN ResBlock1 style (2 convs per layer: dilated + undilated).
+  # Kernel set is NOT published; [3,5,7] with 2 convs/layer reproduces the
+  # paper's 31.6M decoder params within ~5% (validated in tests) whereas
+  # HiFi-GAN V1's [3,7,11] misses by -25%/+24% depending on convs/layer.
+  mrf_kernels:     {value: [3, 5, 7], source: "fitted-to-31.6M-params (see note)", confidence: low}
+  mrf_dilations:   {value: [1, 3, 5],  source: "paper (encoder blocks; assumed symmetric)", confidence: medium}
+  mrf_layers_per_branch: {value: 3, source: paper, confidence: medium}
+  mrf_convs_per_layer: {value: 2, source: hifigan-resblock1-default, confidence: low}
+  pre_conv_kernel: {value: 7,     source: hifigan-default, confidence: medium}
+  post_conv_kernel: {value: 7,    source: hifigan-default, confidence: medium}
+  activation:      {value: snake, source: paper, confidence: high}
+
+reported:
+  params_total:    {value: 62e6,   source: card, confidence: high}
+  params_decoder:  {value: 31.6e6, source: paper, confidence: high}
+  params_encoder:  {value: 30.4e6, source: paper, confidence: high}

@@ -1,0 +1,11 @@
+precision,die_sram_mb,asr_die_required_mb,tts_die_required_mb,asr_fits,tts_fits,duplex_min_card_mb
+W4A8_KV8,256,422.4,256.1,False,False,678.5
+W4A8_KV8,320,422.4,256.1,False,True,678.5
+W4A8_KV8,384,422.4,256.1,False,True,678.5
+W4A8_KV8,448,422.4,256.1,True,True,678.5
+W4A8_KV8,512,422.4,256.1,True,True,678.5
+W8A8_KV8,256,818.4,463.6,False,False,1282.0
+W8A8_KV8,320,818.4,463.6,False,False,1282.0
+W8A8_KV8,384,818.4,463.6,False,False,1282.0
+W8A8_KV8,448,818.4,463.6,False,False,1282.0
+W8A8_KV8,512,818.4,463.6,False,True,1282.0

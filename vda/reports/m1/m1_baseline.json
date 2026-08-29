@@ -1,0 +1,137 @@
+{
+ "sram_sizing": [
+  {
+   "model": "nemotron",
+   "params_M": 625.2,
+   "raw_int4_MB": 312.6,
+   "w4_sensitive8_MB": 319.9,
+   "required_sram_MB_with_overheads": 422.4,
+   "w8_required_MB": 818.4
+  },
+  {
+   "model": "magpie",
+   "params_M": 321.3,
+   "raw_int4_MB": 160.7,
+   "w4_sensitive8_MB": 176.3,
+   "required_sram_MB_with_overheads": 236.5,
+   "w8_required_MB": 424.4
+  },
+  {
+   "model": "nanocodec_dec",
+   "params_M": 30.3,
+   "raw_int4_MB": 15.1,
+   "w4_sensitive8_MB": 15.1,
+   "required_sram_MB_with_overheads": 27.6,
+   "w8_required_MB": 47.2
+  },
+  {
+   "model": "TOTAL(card, duplex)",
+   "params_M": 976.8,
+   "raw_int4_MB": 488.40000000000003,
+   "w4_sensitive8_MB": 511.3,
+   "required_sram_MB_with_overheads": 686.5,
+   "w8_required_MB": 1290.0
+  }
+ ],
+ "baseline": {
+  "arch": "2x512MB/x128",
+  "result": {
+   "asr_streams_max": 1781.067467202708,
+   "asr_binding": "lpddr_bw",
+   "asr_next": "compute_t_gemm",
+   "asr_limits": {
+    "compute_t_gemm": 1793.4026518623036,
+    "compute_t_conv": 84044.6487196323,
+    "compute_t_seq": 6442.883834804458,
+    "sram_weight_fit": Infinity,
+    "lpddr_bw": 1781.067467202708,
+    "lpddr_capacity": 4878.577623590633,
+    "noc": 11823.481751458801,
+    "scheduler_deadline": 1793.4026518623036
+   },
+   "tts_streams": 200,
+   "tts_feasible": true,
+   "tts_binding": "compute_t_conv",
+   "lpddr_gbs_tts": 35.0574012,
+   "lpddr_gbs_total": 102.39599999999999
+  },
+  "power": {
+   "asr_dynamic_w": 3.8900847829096623,
+   "static_w": 6.4590812159999995,
+   "tts_dynamic_w": 1.9338578329558125,
+   "total_w": 12.283023831865474
+  },
+  "meets_m1_target": true
+ },
+ "ttfa": {
+  "t_prefill_ms": 0.8803058823529412,
+  "t_decoder_step_ms": 0.42647882352941174,
+  "t_local_transformer_ms": 0.5034141176470589,
+  "t_codec_frame_ms": 0.13943632812499998,
+  "t_overhead_ms": 0.2,
+  "ttfa_ms": 2.149635151654412,
+  "target_ms": 30.0,
+  "meets_target": true
+ },
+ "gpu_baseline": {
+  "reference": "Nemotron 3.5 ASR streaming, 80ms chunk on H100",
+  "streams": 240,
+  "source": "HF model card nvidia/nemotron-3.5-asr-streaming-0.6b (fetched 2026-08-29)",
+  "software": "NeMo/Riva serving stack (version not stated on card)",
+  "chunk_ms": 80,
+  "precision": "unstated (assume FP16/BF16 serving)",
+  "batching": "cross-stream batching in Riva (details unstated)",
+  "power_w_assumed": 500,
+  "power_note": "H100 SXM board power 350-700W; 500W assumed under load, confidence low",
+  "streams_per_w": 0.48,
+  "caveat": "vendor-reported; must be re-measured apples-to-apples before any 5x claim"
+ },
+ "efficiency_vs_h100_modeled": 302.08825401061176,
+ "energy_sensitivity": [
+  {
+   "param": "sram_read_pj_per_byte",
+   "multiplier": 0.5,
+   "total_w": 12.28
+  },
+  {
+   "param": "sram_read_pj_per_byte",
+   "multiplier": 1.0,
+   "total_w": 12.28
+  },
+  {
+   "param": "sram_read_pj_per_byte",
+   "multiplier": 2.0,
+   "total_w": 12.3
+  },
+  {
+   "param": "mac_int4_pj",
+   "multiplier": 0.5,
+   "total_w": 11.85
+  },
+  {
+   "param": "mac_int4_pj",
+   "multiplier": 1.0,
+   "total_w": 12.28
+  },
+  {
+   "param": "mac_int4_pj",
+   "multiplier": 2.0,
+   "total_w": 13.15
+  },
+  {
+   "param": "lpddr5x_pj_per_bit",
+   "multiplier": 0.5,
+   "total_w": 9.83
+  },
+  {
+   "param": "lpddr5x_pj_per_bit",
+   "multiplier": 1.0,
+   "total_w": 12.28
+  },
+  {
+   "param": "lpddr5x_pj_per_bit",
+   "multiplier": 2.0,
+   "total_w": 17.2
+  }
+ ]
+}
