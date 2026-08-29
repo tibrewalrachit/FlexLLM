@@ -36,6 +36,24 @@ Using FlexLLM, we implemented a **full Llama-3.2-1B inference system**—includi
 
 ---
 
+## 🎙 Speech Extension (Parakeet ASR + Magpie TTS)
+
+FlexLLM now ships a **speech-primitive extension** targeting NVIDIA NeMo voice models —
+design doc: [`docs/NeMo_Speech_Extension.md`](docs/NeMo_Speech_Extension.md).
+
+- **New composable HLS primitives** in `Modules/`: Conv1D (streaming depthwise / dilated /
+  transposed), im2col Conv2D lowering, LSTM gates, relative-positional & cross-attention,
+  parameterized attention masks, activations (GELU/GLU/Snake/…), true LayerNorm, embedding
+  & multi-codebook plumbing, CTC/TDT decode control, streaming caches, fp32 reference
+  GEMM/attention engines for pre-quantization bring-up.
+- **Example accelerator skeletons**: `Parakeet_ASR/` (FastConformer encoder + CTC/TDT) and
+  `Magpie_TTS/` (text encoder + AR decoder with cross-attention + codec generator), with
+  full TAPA task graphs, csim testbenches, and CPU-gold unit tests.
+- **Toolchain-free simulation**: `tools/sim_stubs/` lets the whole extension compile and
+  run with plain `g++` (see each project's `Tapa_Command`).
+
+---
+
 ## Current Fix Notes
 
 This branch also contains the current U280 decode fixes used for FPGA draft-model debugging in the heterogeneous FPGA + AMD MI210 speculative decoding project.

@@ -25,7 +25,11 @@ void pref_Layer_Norm_gamma_beta_loader(
 
 
 
-template <typename T, int io_parallel, int max_hidden_dim = HIDDEN_DIM, int max_seq_len = MAX_PRE_SEQ_LEN, bool enble_beta = false, bool is_versal = false>
+// enable_mean = false: RMSNorm (Llama, unchanged legacy behavior).
+// enable_mean = true: true LayerNorm (NeMo Conformer / Magpie) - subtracts the mean and
+// normalizes by the variance; the mean accumulates in a second 4-way partial-sum array
+// inside the same II=4 input loop.
+template <typename T, int io_parallel, int max_hidden_dim = HIDDEN_DIM, int max_seq_len = MAX_PRE_SEQ_LEN, bool enble_beta = false, bool is_versal = false, bool enable_mean = false>
 void pref_Layer_Norm(
     tapa::istream<hls::vector<T, io_parallel>>& input_stream,
     tapa::istream<T>& gamma_beta_stream,
@@ -56,6 +60,10 @@ void pref_Layer_Norm(
         #pragma HLS ARRAY_PARTITION variable=A dim=1 complete
         T A_square_sum[io_parallel][4];
         #pragma HLS ARRAY_PARTITION variable=A_square_sum complete
+        T A_sum[io_parallel][4];
+        #pragma HLS ARRAY_PARTITION variable=A_sum complete
+        T A_mean[io_parallel];
+        #pragma HLS ARRAY_PARTITION variable=A_mean complete
         T A_RMS_cd[io_parallel];
         #pragma HLS ARRAY_PARTITION variable=A_RMS_cd complete
 
@@ -67,6 +75,10 @@ void pref_Layer_Norm(
                 A_square_sum[i][1] = 0;
                 A_square_sum[i][2] = 0;
                 A_square_sum[i][3] = 0;
+                A_sum[i][0] = 0;
+                A_sum[i][1] = 0;
+                A_sum[i][2] = 0;
+                A_sum[i][3] = 0;
             }
 
             // in_buf_loop: for (int k = 0; k < io_hidden_dim; k++) {
@@ -86,31 +98,41 @@ void pref_Layer_Norm(
                     T temp = temp_pack_0[i];
                     A[i][4 * k] = temp;
                     A_square_sum[i][0] += temp * temp;
+                    if(enable_mean) A_sum[i][0] += temp;
                 }
                 hls::vector<T, io_parallel> temp_pack_1 = input_stream.read();
                 for(int i = 0; i < io_parallel; i++){
                     T temp = temp_pack_1[i];
                     A[i][4 * k + 1] = temp;
                     A_square_sum[i][1] += temp * temp;
+                    if(enable_mean) A_sum[i][1] += temp;
                 }
                 hls::vector<T, io_parallel> temp_pack_2 = input_stream.read();
                 for(int i = 0; i < io_parallel; i++){
                     T temp = temp_pack_2[i];
                     A[i][4 * k + 2] = temp;
-                    A_square_sum[i][2] += temp * temp; 
+                    A_square_sum[i][2] += temp * temp;
+                    if(enable_mean) A_sum[i][2] += temp;
                 }
                 hls::vector<T, io_parallel> temp_pack_3 = input_stream.read();
                 for(int i = 0; i < io_parallel; i++){
                     T temp = temp_pack_3[i];
                     A[i][4 * k + 3] = temp;
                     A_square_sum[i][3] += temp * temp;
+                    if(enable_mean) A_sum[i][3] += temp;
                 }
             }
 
             Countdown_RMS_loop: for (int i = 0; i < io_parallel; i++) {
             #pragma HLS pipeline II=1
+                if(enable_mean){
+                    A_mean[i] = ((A_sum[i][0] + A_sum[i][1]) + (A_sum[i][2] + A_sum[i][3])) / io_hidden_dim;
+                }
+                else{
+                    A_mean[i] = 0;
+                }
                 A_RMS_cd[i] = 1.0f / sqrt(
-                    ((A_square_sum[i][0] + A_square_sum[i][1]) + (A_square_sum[i][2] + A_square_sum[i][3])) / io_hidden_dim + eps
+                    ((A_square_sum[i][0] + A_square_sum[i][1]) + (A_square_sum[i][2] + A_square_sum[i][3])) / io_hidden_dim - A_mean[i] * A_mean[i] + eps
                 );
             }
 
@@ -118,7 +140,7 @@ void pref_Layer_Norm(
             #pragma HLS pipeline II=1
                 hls::vector<T, io_parallel> outp_pack;
                 for(int i = 0; i < io_parallel; i++){
-                    T temp = A[i][k] * A_RMS_cd[i] * gamma[k];
+                    T temp = (A[i][k] - A_mean[i]) * A_RMS_cd[i] * gamma[k];
                     if(enble_beta){
                         T temp_beta = temp + beta[k];
                         outp_pack[i] = temp_beta;
@@ -138,6 +160,10 @@ void pref_Layer_Norm(
         #pragma HLS ARRAY_PARTITION variable=A dim=1 complete
         T A_square_sum[io_parallel];
         #pragma HLS ARRAY_PARTITION variable=A_square_sum complete
+        T A_sum[io_parallel];
+        #pragma HLS ARRAY_PARTITION variable=A_sum complete
+        T A_mean[io_parallel];
+        #pragma HLS ARRAY_PARTITION variable=A_mean complete
         T A_RMS_cd[io_parallel];
         #pragma HLS ARRAY_PARTITION variable=A_RMS_cd complete
 
@@ -146,6 +172,7 @@ void pref_Layer_Norm(
             init_sum_loop_versal: for (int i = 0; i < io_parallel; i++) {
             #pragma HLS unroll
                 A_square_sum[i] = 0;
+                A_sum[i] = 0;
             }
 
             in_buf_loop_versal: for (int k = 0; k < io_hidden_dim; k++) {
@@ -155,19 +182,26 @@ void pref_Layer_Norm(
                     T temp = temp_pack[i];
                     A[i][k] = temp;
                     A_square_sum[i] += temp * temp;
+                    if(enable_mean) A_sum[i] += temp;
                 }
             }
 
             Countdown_RMS_loop_versal: for (int i = 0; i < io_parallel; i++) {
             #pragma HLS pipeline II=1
-                A_RMS_cd[i] = 1.0f / sqrt(A_square_sum[i] / io_hidden_dim + eps);
+                if(enable_mean){
+                    A_mean[i] = A_sum[i] / io_hidden_dim;
+                }
+                else{
+                    A_mean[i] = 0;
+                }
+                A_RMS_cd[i] = 1.0f / sqrt(A_square_sum[i] / io_hidden_dim - A_mean[i] * A_mean[i] + eps);
             }
 
             output_scale_loop_versal: for (int k = 0; k < io_hidden_dim; k++) {
             #pragma HLS pipeline II=1
                 hls::vector<T, io_parallel> outp_pack;
                 for(int i = 0; i < io_parallel; i++){
-                    T temp = A[i][k] * A_RMS_cd[i] * gamma[k];
+                    T temp = (A[i][k] - A_mean[i]) * A_RMS_cd[i] * gamma[k];
                     if(enble_beta){
                         T temp_beta = temp + beta[k];
                         outp_pack[i] = temp_beta;
@@ -207,7 +241,8 @@ void dec_Layer_Norm_gamma_beta_loader(
 }
 
 
-template <typename T, int block_parallel, int max_hidden_dim = HIDDEN_DIM, bool enble_beta = false, bool is_versal = false>
+// enable_mean = false: RMSNorm (legacy). enable_mean = true: true LayerNorm (see pref_Layer_Norm).
+template <typename T, int block_parallel, int max_hidden_dim = HIDDEN_DIM, bool enble_beta = false, bool is_versal = false, bool enable_mean = false>
 void dec_Layer_Norm(
     tapa::istream<hls::vector<T, block_parallel>>& input_stream,
     tapa::istream<hls::vector<T, block_parallel>>& gamma_beta_stream,
@@ -236,8 +271,12 @@ void dec_Layer_Norm(
         #pragma HLS ARRAY_PARTITION variable=A dim=1 complete
         T A_square_sum[block_parallel][4];
         #pragma HLS ARRAY_PARTITION variable=A_square_sum complete
+        T A_sum[block_parallel][4];
+        #pragma HLS ARRAY_PARTITION variable=A_sum complete
         T A_square_block_sum[block_parallel];
         #pragma HLS ARRAY_PARTITION variable=A_square_block_sum complete
+        T A_block_sum[block_parallel];
+        #pragma HLS ARRAY_PARTITION variable=A_block_sum complete
 
         init_sum_loop: for (int i = 0; i < block_parallel; i++) {
         #pragma HLS unroll
@@ -245,6 +284,10 @@ void dec_Layer_Norm(
             A_square_sum[i][1] = 0;
             A_square_sum[i][2] = 0;
             A_square_sum[i][3] = 0;
+            A_sum[i][0] = 0;
+            A_sum[i][1] = 0;
+            A_sum[i][2] = 0;
+            A_sum[i][3] = 0;
         }
 
         // in_buf_loop: for (int k = 0; k < io_hidden_dim/block_parallel; k++) {
@@ -267,45 +310,55 @@ void dec_Layer_Norm(
                 T temp = temp_pack_0[i];
                 A[i][4 * k] = temp;
                 A_square_sum[i][0] += temp * temp;
+                if(enable_mean) A_sum[i][0] += temp;
             }
             hls::vector<T, block_parallel> temp_pack_1 = input_stream.read();
             for(int i = 0; i < block_parallel; i++){
                 T temp = temp_pack_1[i];
                 A[i][4 * k + 1] = temp;
                 A_square_sum[i][1] += temp * temp;
+                if(enable_mean) A_sum[i][1] += temp;
             }
             hls::vector<T, block_parallel> temp_pack_2 = input_stream.read();
             for(int i = 0; i < block_parallel; i++){
                 T temp = temp_pack_2[i];
                 A[i][4 * k + 2] = temp;
-                A_square_sum[i][2] += temp * temp; 
+                A_square_sum[i][2] += temp * temp;
+                if(enable_mean) A_sum[i][2] += temp;
             }
             hls::vector<T, block_parallel> temp_pack_3 = input_stream.read();
             for(int i = 0; i < block_parallel; i++){
                 T temp = temp_pack_3[i];
                 A[i][4 * k + 3] = temp;
                 A_square_sum[i][3] += temp * temp;
+                if(enable_mean) A_sum[i][3] += temp;
             }
         }
 
         sum_loop_block: for (int i = 0; i < block_parallel; i++) {
             A_square_block_sum[i] =
-                (A_square_sum[i][0] + A_square_sum[i][1]) + 
+                (A_square_sum[i][0] + A_square_sum[i][1]) +
                 (A_square_sum[i][2] + A_square_sum[i][3]);
+            A_block_sum[i] =
+                (A_sum[i][0] + A_sum[i][1]) +
+                (A_sum[i][2] + A_sum[i][3]);
         }
 
         T A_square_sum_total = 0;
+        T A_sum_total = 0;
         sum_loop: for (int i = 0; i < block_parallel; i++) {
             A_square_sum_total += A_square_block_sum[i];
+            A_sum_total += A_block_sum[i];
         }
 
-        T A_RMS_cd = 1.0f / sqrt(A_square_sum_total / io_hidden_dim + eps);
+        T A_mean = enable_mean ? T(A_sum_total / io_hidden_dim) : T(0);
+        T A_RMS_cd = 1.0f / sqrt(A_square_sum_total / io_hidden_dim - A_mean * A_mean + eps);
 
         output_scale_loop: for (int k = 0; k < io_hidden_dim/block_parallel; k++) {
         #pragma HLS pipeline II=1
             hls::vector<T, block_parallel> outp_pack;
             for(int i = 0; i < block_parallel; i++){
-                T temp = A[i][k] * A_RMS_cd * gamma[k][i];
+                T temp = (A[i][k] - A_mean) * A_RMS_cd * gamma[k][i];
                 if(enble_beta){
                     T temp_beta = temp + beta[k][i];
                     outp_pack[i] = temp_beta;
@@ -328,10 +381,13 @@ void dec_Layer_Norm(
         #pragma HLS ARRAY_PARTITION variable=A dim=1 complete
         T A_square_sum[block_parallel];
         #pragma HLS ARRAY_PARTITION variable=A_square_sum complete
+        T A_sum[block_parallel];
+        #pragma HLS ARRAY_PARTITION variable=A_sum complete
 
         init_sum_loop_versal: for (int i = 0; i < block_parallel; i++) {
         #pragma HLS unroll
             A_square_sum[i] = 0;
+            A_sum[i] = 0;
         }
 
         in_buf_loop_versal: for (int k = 0; k < io_hidden_dim/block_parallel; k++) {
@@ -341,21 +397,25 @@ void dec_Layer_Norm(
                 T temp = temp_pack[i];
                 A[i][k] = temp;
                 A_square_sum[i] += temp * temp;
+                if(enable_mean) A_sum[i] += temp;
             }
         }
 
         T A_square_sum_total = 0;
+        T A_sum_total = 0;
         sum_loop_versal: for (int i = 0; i < block_parallel; i++) {
             A_square_sum_total += A_square_sum[i];
+            A_sum_total += A_sum[i];
         }
 
-        T A_RMS_cd = 1.0f / sqrt(A_square_sum_total / io_hidden_dim + eps);
+        T A_mean = enable_mean ? T(A_sum_total / io_hidden_dim) : T(0);
+        T A_RMS_cd = 1.0f / sqrt(A_square_sum_total / io_hidden_dim - A_mean * A_mean + eps);
 
         output_scale_loop_versal: for (int k = 0; k < io_hidden_dim/block_parallel; k++) {
         #pragma HLS pipeline II=1
             hls::vector<T, block_parallel> outp_pack;
             for(int i = 0; i < block_parallel; i++){
-                T temp = A[i][k] * A_RMS_cd * gamma[k][i];
+                T temp = (A[i][k] - A_mean) * A_RMS_cd * gamma[k][i];
                 if(enble_beta){
                     T temp_beta = temp + beta[k][i];
                     outp_pack[i] = temp_beta;
