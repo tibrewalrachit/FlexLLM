@@ -1,0 +1,39 @@
+# N6/N7-class technology assumptions. EVERY value: {value, source, confidence}.
+# Low-confidence values are swept by experiments/sweep_precision.py and the
+# energy sensitivity sweep in m1_baseline.py. Do not treat these as datasheet facts.
+
+name: n6
+
+energy:   # dynamic energy
+  sram_read_pj_per_byte:  {value: 0.08, source: "ISSCC/JSSC large-array 7nm SRAM surveys, incl. periphery (0.04-0.15 range)", confidence: low}
+  sram_write_pj_per_byte: {value: 0.10, source: "same, writes ~1.2-1.5x reads", confidence: low}
+  mac_int4_pj:            {value: 0.015, source: "Horowitz-scaled + 7nm INT4 array papers (0.008-0.03)", confidence: low}
+  mac_int8_pj:            {value: 0.030, source: "Horowitz-scaled (0.015-0.06)", confidence: low}
+  datapath_overhead_factor: {value: 3.0, source: "control/regfile/clock energy on top of raw MAC (2-10x in real accelerators)", confidence: low}
+  vector_op_pj:           {value: 0.05,  source: "assumed ~fp16-add-class per element op", confidence: low}
+  noc_pj_per_byte_hop:    {value: 0.10,  source: "FlooNoC-class mesh estimates (0.05-0.2)", confidence: low}
+  lpddr5x_pj_per_bit:     {value: 6.0,   source: "LPDDR5X system-level surveys (4-8 pJ/b incl PHY+DRAM)", confidence: medium}
+  d2d_pj_per_bit:         {value: 0.7,   source: "UCIe-class links (0.3-1.0)", confidence: medium}
+
+leakage:
+  sram_mw_per_mb:         {value: 1.5,  source: "HD 6T 7nm retention+periphery estimates (0.5-3)", confidence: low}
+  logic_mw_per_mm2:       {value: 8.0,  source: "typical N7 logic leakage at nominal VT mix", confidence: low}
+
+static_power:
+  lpddr_phy_ctrl_mw_per_x64: {value: 350,  source: "controller+PHY active idle per x64 channel group", confidence: low}
+  pcie_mw:                {value: 2000, source: "PCIe gen4/5 x8 endpoint typical", confidence: medium}
+  misc_control_mw:        {value: 1500, source: "clocking, host CPU block, board overhead (excl. fans)", confidence: low}
+
+area:
+  sram_mb_per_mm2:        {value: 4.0,  source: "N6 HD macro-level incl. periphery/ECC (3.5-4.5)", confidence: medium}
+  int4_mac_um2:           {value: 150,  source: "systolic-array papers incl. local ctrl/regs (60-300)", confidence: low}
+  int8_mac_um2:           {value: 280,  source: "~1.9x int4", confidence: low}
+  noc_router_mm2:         {value: 0.08, source: "FlooNoC-class 512b router", confidence: medium}
+  riscv_seq_mm2:          {value: 0.15, source: "Snitch-class core + small caches", confidence: medium}
+  lpddr_phy_ctrl_mm2_per_x64: {value: 9.0, source: "LPDDR5X PHY+ctrl per x64 (7-12)", confidence: medium}
+  pcie_mm2:               {value: 6.0,  source: "gen4 x8 incl. PHY", confidence: medium}
+  d2d_mm2_per_link:       {value: 2.0,  source: "UCIe-class", confidence: medium}
+  misc_overhead_frac:     {value: 0.15, source: "clock/power/DFT/whitespace", confidence: medium}
+
+frequency:
+  max_clock_ghz:          {value: 1.25, source: "achievable for dense arrays at N6 with margin", confidence: medium}

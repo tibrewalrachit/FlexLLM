@@ -1,0 +1,2 @@
+t_prefill_ms,t_decoder_step_ms,t_local_transformer_ms,t_codec_frame_ms,t_overhead_ms,ttfa_ms,target_ms,meets_target
+0.8803058823529412,0.42647882352941174,0.5034141176470589,0.13943632812499998,0.2,2.149635151654412,30.0,True

@@ -1,0 +1,20 @@
+# Magpie TTS skeleton - build commands
+# (csim-only for the phase-3 skeleton; synthesis targets reserved - see
+#  docs/NeMo_Speech_Extension.md section 10.)
+
+# ---- csim with the real TAPA toolchain ----
+tapa g++ -- Magpie_TTS_tb.cpp       -o Magpie_TTS_tb       -I$FLEXLLM_HOME/Modules -I.
+tapa g++ -- Cross_Attention_tb.cpp  -o Cross_Attention_tb  -I$FLEXLLM_HOME/Modules -I.
+tapa g++ -- ConvT1D_tb.cpp          -o ConvT1D_tb          -I$FLEXLLM_HOME/Modules -I.
+
+# ---- fallback: plain g++ against tools/sim_stubs (no Vitis/TAPA installed) ----
+g++ -std=c++17 -I. -I$FLEXLLM_HOME/Modules -I$FLEXLLM_HOME/tools/sim_stubs Magpie_TTS_tb.cpp -o Magpie_TTS_tb
+g++ -std=c++17 -I. -I$FLEXLLM_HOME/Modules -I$FLEXLLM_HOME/tools/sim_stubs Cross_Attention_tb.cpp -o Cross_Attention_tb
+g++ -std=c++17 -I. -I$FLEXLLM_HOME/Modules -I$FLEXLLM_HOME/tools/sim_stubs ConvT1D_tb.cpp -o ConvT1D_tb
+
+# ---- phase-3+ (reserved): synthesis per kernel ----
+# tapa compile -j 128 --top Magpie_Text_Embed          ... -f Magpie_Text_Encoder_Prefilling.h ...
+# tapa compile -j 128 --top Magpie_Text_Encoder_Block  ... -f Magpie_Text_Encoder_Prefilling.h ...
+# tapa compile -j 128 --top Magpie_Cross_KV_Builder    ... -f Magpie_Text_Encoder_Prefilling.h ...
+# tapa compile -j 128 --top Magpie_AR_Decoder_Layer    ... -f Magpie_AR_Decoding.h ...
+# tapa compile -j 128 --top Magpie_Codec_Decoder       ... -f Magpie_Codec_Decoder.h ...

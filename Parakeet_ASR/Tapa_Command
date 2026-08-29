@@ -1,0 +1,24 @@
+# Parakeet ASR skeleton - build commands
+# (mirrors SpinQuant_Llama_32_1B/Tapa_Command; csim-only for the phase-1 skeleton.
+#  tapa compile / rapidstream targets are reserved for phase-2 - see
+#  docs/NeMo_Speech_Extension.md section 10.)
+
+# ---- csim with the real TAPA toolchain ----
+tapa g++ -- Parakeet_Encoder_Prefilling_tb.cpp -o Parakeet_Encoder_Prefilling_tb -I$FLEXLLM_HOME/Modules -I.
+tapa g++ -- Activations_tb.cpp   -o Activations_tb   -I$FLEXLLM_HOME/Modules -I.
+tapa g++ -- LayerNorm_mean_tb.cpp -o LayerNorm_mean_tb -I$FLEXLLM_HOME/Modules -I.
+tapa g++ -- Conformer_Conv_tb.cpp -o Conformer_Conv_tb -I$FLEXLLM_HOME/Modules -I.
+
+# ---- fallback: plain g++ against tools/sim_stubs (no Vitis/TAPA installed) ----
+# Good for compile checks and for RUNNING these acyclic graphs numerically;
+# see tools/sim_stubs/README.md for what the stubs do and do not simulate.
+g++ -std=c++17 -I. -I$FLEXLLM_HOME/Modules -I$FLEXLLM_HOME/tools/sim_stubs Parakeet_Encoder_Prefilling_tb.cpp -o Parakeet_Encoder_Prefilling_tb
+g++ -std=c++17 -I. -I$FLEXLLM_HOME/Modules -I$FLEXLLM_HOME/tools/sim_stubs Activations_tb.cpp -o Activations_tb
+g++ -std=c++17 -I. -I$FLEXLLM_HOME/Modules -I$FLEXLLM_HOME/tools/sim_stubs LayerNorm_mean_tb.cpp -o LayerNorm_mean_tb
+g++ -std=c++17 -I. -I$FLEXLLM_HOME/Modules -I$FLEXLLM_HOME/tools/sim_stubs Conformer_Conv_tb.cpp -o Conformer_Conv_tb
+
+# ---- phase-2 (reserved): synthesis per kernel ----
+# tapa compile -j 128 --top Parakeet_Frontend       --platform xilinx_u280_gen3x16_xdma_1_202211_1 --clock-period 3.33 -f Parakeet_Encoder_Prefilling.h -c -I"$FLEXLLM_HOME/Modules" -o Parakeet_Frontend.xo
+# tapa compile -j 128 --top Parakeet_Encoder_Block  --platform xilinx_u280_gen3x16_xdma_1_202211_1 --clock-period 3.33 -f Parakeet_Encoder_Prefilling.h -c -I"$FLEXLLM_HOME/Modules" -o Parakeet_Encoder_Block.xo
+# tapa compile -j 128 --top Parakeet_CTC_Head       --platform xilinx_u280_gen3x16_xdma_1_202211_1 --clock-period 3.33 -f Parakeet_Encoder_Prefilling.h -c -I"$FLEXLLM_HOME/Modules" -o Parakeet_CTC_Head.xo
+# rapidstream flow: python $FLEXLLM_HOME/tools/rapidstream_tapaopt_ap_done.py ... (see root README)

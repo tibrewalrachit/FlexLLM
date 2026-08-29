@@ -1,0 +1,4 @@
+sram_mb_die,n_dies,card_sram_mb,lpddr_width,macs_per_tile,clock_ghz,precision,microbatch,asr_streams,binding,next,tts_streams,tts_feasible,power_w,streams_per_w,card_area_mm2,streams_per_mm2,cost_proxy,streams_per_cost,meets_1000_asr,meets_power,meets_duplex
+512,4,2048,128,1024,1.25,W4A8_KV4,32,4143.0,lpddr_bw,compute_t_gemm,200,True,15.4,268.7,690.5,6.0,926.4,4.47,True,True,True
+512,2,1024,128,1024,1.25,W4A8_KV4,32,2242.0,compute_t_gemm,scheduler_deadline,200,True,10.6,211.2,346.4,6.47,475.1,4.72,True,True,True
+512,2,1024,128,1024,1.25,W4A8_KV4,32,2242.0,compute_t_gemm,scheduler_deadline,200,True,10.6,211.2,346.4,6.47,475.1,4.72,True,True,True

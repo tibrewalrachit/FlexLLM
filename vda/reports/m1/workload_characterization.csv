@@ -1,0 +1,6 @@
+model,params_M,weight_MB_w4s8,gmacs_per_s_per_stream,state_MB_per_stream,state_MBps_per_stream,tick_ms,seq_critical_macs_per_tick_M
+nemotron_80ms,625.2,319.9,7.85,2.952,37.81,80.0,9.0
+nemotron_1120ms,625.2,319.9,7.86,2.952,3.45,1120.0,126.5
+parakeet_80ms_recompute,614.9,310.1,440.39,0.061,0.76,80.0,2.8
+magpie_decode,321.3,176.3,6.96,15.532,167.5,93.0,590.3
+nanocodec_decoder,30.3,15.1,19.65,0.181,7.79,46.5,0.0
